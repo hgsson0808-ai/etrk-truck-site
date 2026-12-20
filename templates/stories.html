@@ -5,6 +5,9 @@
 {% block og %}<meta property="og:image" content="{{ s.photos[0] if s and s.photos else site.domain ~ '/img/og.jpg' }}">{% endblock %}
 {% block ld %}{% if s %}
 <script type="application/ld+json">{{ jsonld({"@context":"https://schema.org","@type":"Article","headline":s.title,"description":s.desc or s.title,"datePublished":s.date or today,"dateModified":s.date or today,"image":s.photos[:3],"author":{"@type":"Organization","name":site.name},"publisher":{"@type":"Organization","name":site.name},"mainEntityOfPage":site.domain ~ "/" ~ page_file[:-5]})|safe }}</script>
+{% if s.faq %}{% set qa = [] %}{% for f in s.faq %}{% set _ = qa.append({"@type":"Question","name":f.q,"acceptedAnswer":{"@type":"Answer","text":f.a}}) %}{% endfor %}
+<script type="application/ld+json">{{ jsonld({"@context":"https://schema.org","@type":"FAQPage","mainEntity":qa})|safe }}</script>
+{% endif %}
 {% endif %}{% endblock %}
 {% macro story_card(x) %}
 <li><a class="st-card" href="{{ x.file }}">
@@ -21,9 +24,18 @@
   <p class="g-date">{{ site.name }}{% if s.date %} · {{ s.date }}{% endif %}{% if s.customer %} · {{ s.customer }}{% endif %}</p>
   {% if s.lead %}<p class="g-lead">{{ s.lead }}</p>{% endif %}
   {% if s.photos %}<div class="st-photos"><img src="{{ s.photos[0] }}" alt="{{ s.title }} 사진 1" width="800" height="600" decoding="async" fetchpriority="high"></div>{% endif %}
-  <section class="g-sec">
+  {% if s.facts %}<div class="g-table st-facts"><table><tbody>{% for k, v in s.facts %}<tr><th scope="row">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+  {% if s.body %}<section class="g-sec">
     {% for p in s.body %}<p>{{ p }}</p>{% endfor %}
+  </section>{% endif %}
+  {% for sec in s.sections or [] %}
+  <section class="g-sec">
+    <h2>{{ sec.h }}</h2>
+    {% for p in sec.p or [] %}<p>{{ p }}</p>{% endfor %}
+    {% if sec.list %}<ul class="st-list">{% for li in sec.list %}<li>{{ li }}</li>{% endfor %}</ul>{% endif %}
   </section>
+  {% endfor %}
+  {% if s.faq %}<section class="g-sec st-faq"><h2>자주 묻는 질문</h2>{% for f in s.faq %}<h3>{{ f.q }}</h3><p>{{ f.a }}</p>{% endfor %}</section>{% endif %}
   {% if s.photos|length > 1 %}
   <div class="st-photos st-more">
     {% for p in s.photos[1:] %}<img src="{{ p }}" alt="{{ s.title }} 사진 {{ loop.index + 1 }}" width="800" height="600" decoding="async" loading="lazy">{% endfor %}
