@@ -66,8 +66,10 @@ if MODE == "site":
     def type_file(t, key=None): return (f"차종-{next(x[2] for x in TON_BUCKETS if x[0] == key)}-{t}" if key else f"차종-{t}") + ".html"
     LIST_FILE, SELL_FILE, INDEX_FILE = "전체매물.html", "내차팔기.html", "index.html"
     GUIDE_FILE = "가이드.html"
+    STORY_FILE = "매물소개및후기.html"
 else:
     GUIDE_FILE = "guide.html"
+    STORY_FILE = "stories.html"
     def car_file(c): return f"car-{c['id']}.html"
     def type_file(t, key=None):
         a = TYPE_ASCII.get(t, "etc")
@@ -384,7 +386,7 @@ def main():
     import hashlib
     asset_v = hashlib.md5((open(os.path.join(ROOT, "templates", "style.css"), "rb").read() + open(os.path.join(ROOT, "templates", "app.js"), "rb").read())).hexdigest()[:8]  # 바뀌면 브라우저가 새로 받음
     hero_v = hashlib.md5(b''.join(open(os.path.join(OUT, 'img', f'hero-{i}.webp'), 'rb').read() for i in range(1, 6))).hexdigest()[:8]  # 첫 화면 사진이 바뀌면 브라우저가 새로 받음
-    base = dict(asset_v=asset_v, hero_v=hero_v, type_file_of={t: type_file(t) for t in ALL_TYPES}, type_label=TYPE_LABEL, type_img=TYPE_IMG, art=truck_art.ASCII, art_photo={f[:-5] for f in os.listdir(os.path.join(ROOT, 'data', 'type-photo')) if f.endswith('.webp')}, n_types=len(ALL_TYPES), thumb="-s" if MODE == "site" else "", site=SITE, mode=MODE, groups=groups, list_file=LIST_FILE, sell_file=SELL_FILE, guide_file=GUIDE_FILE,
+    base = dict(asset_v=asset_v, hero_v=hero_v, type_file_of={t: type_file(t) for t in ALL_TYPES}, type_label=TYPE_LABEL, type_img=TYPE_IMG, art=truck_art.ASCII, art_photo={f[:-5] for f in os.listdir(os.path.join(ROOT, 'data', 'type-photo')) if f.endswith('.webp')}, n_types=len(ALL_TYPES), thumb="-s" if MODE == "site" else "", site=SITE, mode=MODE, groups=groups, list_file=LIST_FILE, sell_file=SELL_FILE, guide_file=GUIDE_FILE, story_file=STORY_FILE,
                 index_file=INDEX_FILE, today=TODAY, jsonld=jsonld, dealer_ld=dealer_ld)
     pages, noindex_pages, lastmods = [], set(), {}
     newest = max([c["lastmod"] for c in cars] or [TODAY])
@@ -432,6 +434,26 @@ def main():
         write(GUIDE_FILE, "guide.html", g=None, guides=[{**x, "file": x["file"][:-5] if MODE == "site" else x["file"]} for x in _gl])
         for _g in _gl:
             write(_g["file"], "guide.html", g=_g, others=[{**x, "file": x["file"][:-5] if MODE == "site" else x["file"]} for x in _gl if x is not _g])
+    # 매물소개및후기: data/stories.json 의 매물 소개글·고객 후기. car_id(매물번호)를 적으면 그 매물의 차량정보·사진을 그대로 쓴다
+    _sp = os.path.join(ROOT, "data", "stories.json")
+    _sl = json.load(open(_sp, encoding="utf-8")) if os.path.exists(_sp) else []
+    _byid = {str(c["id"]): c for c in sold}; _byid.update({str(c["id"]): c for c in cars})  # 판매 중 매물 우선
+    stories = []
+    for _i, _s in enumerate(_sl):
+        _s = dict(_s)
+        _s.setdefault("kind", "매물소개"); _s.setdefault("body", [])
+        _s["file"] = f"후기-{_s['slug']}.html" if MODE == "site" else f"story-{_i + 1}.html"
+        _c = _byid.get(str(_s.get("car_id") or ""))
+        if _s.get("car_id") and not _c: print("매물소개및후기: 매물번호를 찾지 못함(판매 후 정리됨?)", _s["car_id"], _s["slug"])
+        _s["car"], _s["sold"] = _c, bool(_c and _c.get("sold_on"))
+        _own = bool(_s.get("photos"))  # 직접 넣은 사진(고객 사진 등)이 있으면 그것, 없으면 매물 사진
+        _s["photos"] = _s.get("photos") or ((_c.get("imgs") or [])[:10] if _c else [])
+        _s["thumb"] = (_c.get("card_thumb") if _c and not _own else None) or (_s["photos"][0] if _s["photos"] else "")
+        stories.append(_s)
+    stories.sort(key=lambda x: x.get("date") or "", reverse=True)
+    write(STORY_FILE, "stories.html", s=None, stories=stories, noindex=not stories, lastmod=max([x.get("date") or TODAY for x in stories] or [TODAY]))
+    for _s in stories:
+        write(_s["file"], "stories.html", s=_s, others=[x for x in stories if x is not _s][:6], lastmod=_s.get("date") or TODAY)
     write("404.html", "404.html")
     order = [k for k, _, _ in TON_BUCKETS]
     def ton_page(t, key, cs, **kw):

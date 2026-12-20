@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{# 매물소개및후기: data/stories.json 의 글. 차량정보·사진은 홈페이지 매물(car_id)에서 가져온다 #}
+{% block title %}{% if s %}{{ s.title }} | __BRAND__ {{ s.kind }}{% else %}매물소개 및 고객후기 | __BRAND__ 중고화물차{% endif %}{% endblock %}
+{% block desc %}{% if s %}{{ s.desc or (s.body[0] if s.body else s.title) }}{% else %}__BRAND__에서 소개하는 중고화물차·특장차 매물과 실제 거래하신 고객님들의 후기를 모았습니다.{% endif %}{% endblock %}
+{% block og %}<meta property="og:image" content="{{ s.photos[0] if s and s.photos else site.domain ~ '/img/og.jpg' }}">{% endblock %}
+{% block ld %}{% if s %}
+<script type="application/ld+json">{{ jsonld({"@context":"https://schema.org","@type":"Article","headline":s.title,"description":s.desc or s.title,"datePublished":s.date or today,"dateModified":s.date or today,"image":s.photos[:3],"author":{"@type":"Organization","name":site.name},"publisher":{"@type":"Organization","name":site.name},"mainEntityOfPage":site.domain ~ "/" ~ page_file[:-5]})|safe }}</script>
+{% endif %}{% endblock %}
+{% macro story_card(x) %}
+<li><a class="st-card" href="{{ x.file }}">
+  {% if x.thumb %}<img src="{{ x.thumb }}" alt="{{ x.title }}" width="480" height="360" loading="lazy" decoding="async">{% endif %}
+  <span class="st-body"><em class="st-kind st-{{ 'review' if x.kind == '고객후기' else 'car' }}">{{ x.kind }}</em><strong>{{ x.title }}</strong>{% if x.date %}<small>{{ x.date }}</small>{% endif %}</span>
+</a></li>
+{% endmacro %}
+{% block main %}
+<div class="wrap guide stories">
+  <nav class="crumb" aria-label="현재 위치"><a href="{{ index_file }}">홈</a>{% if s %}<a href="{{ story_file }}">매물소개및후기</a><span>{{ s.title }}</span>{% else %}<span>매물소개및후기</span>{% endif %}</nav>
+  {% if s %}
+  <p class="st-kind st-{{ 'review' if s.kind == '고객후기' else 'car' }}">{{ s.kind }}</p>
+  <h1 class="page-h">{{ s.title }}</h1>
+  <p class="g-date">{{ site.name }}{% if s.date %} · {{ s.date }}{% endif %}{% if s.customer %} · {{ s.customer }}{% endif %}</p>
+  {% if s.lead %}<p class="g-lead">{{ s.lead }}</p>{% endif %}
+  {% if s.photos %}<div class="st-photos"><img src="{{ s.photos[0] }}" alt="{{ s.title }} 사진 1" width="800" height="600" decoding="async" fetchpriority="high"></div>{% endif %}
+  <section class="g-sec">
+    {% for p in s.body %}<p>{{ p }}</p>{% endfor %}
+  </section>
+  {% if s.photos|length > 1 %}
+  <div class="st-photos st-more">
+    {% for p in s.photos[1:] %}<img src="{{ p }}" alt="{{ s.title }} 사진 {{ loop.index + 1 }}" width="800" height="600" decoding="async" loading="lazy">{% endfor %}
+  </div>
+  {% endif %}
+  {% if s.car %}{% set c = s.car %}
+  <aside class="notice st-car">
+    <h2>{% if s.sold %}이 차량은 판매되었습니다{% else %}소개한 차량 정보{% endif %}</h2>
+    <p><strong>{{ c.seo_title }}</strong></p>
+    <p>{{ c.year }}년식 · {{ c.km_txt }}{% if c.plate %} · {{ c.plate }}{% endif %}{% if not s.sold %} · {{ c.price_txt }}{% endif %}</p>
+    <a class="btn btn-yellow" href="{{ c.file }}">{% if s.sold %}비슷한 매물 보기{% else %}이 차 자세히 보기{% endif %}</a>
+    <a class="btn" href="tel:{{ site.phone_tel }}"><b>{{ site.phone }}</b> 전화 상담</a>
+  </aside>
+  {% else %}
+  <aside class="notice">
+    <h2>찾으시는 차가 있으신가요?</h2>
+    <p>차종·톤수·예산을 알려주시면 맞는 매물을 찾아 드립니다.</p>
+    <a class="btn btn-yellow" href="{{ list_file }}">판매 중인 매물 보기</a>
+    <a class="btn" href="tel:{{ site.phone_tel }}"><b>{{ site.phone }}</b> 전화 상담</a>
+  </aside>
+  {% endif %}
+  {% if others %}<section class="g-sec"><h2>다른 글도 읽어 보세요</h2><ul class="st-grid">{% for x in others %}{{ story_card(x) }}{% endfor %}</ul></section>{% endif %}
+  {% else %}
+  <h1 class="page-h">매물소개 및 고객후기</h1>
+  <p class="g-lead">{{ site.name }}이 직접 소개하는 매물과, 저희와 거래하신 고객님들의 이야기를 모았습니다.</p>
+  {% set cars_ = stories|selectattr('kind', 'equalto', '매물소개')|list %}
+  {% set reviews_ = stories|selectattr('kind', 'equalto', '고객후기')|list %}
+  {% if stories %}
+  <nav class="st-tabs" aria-label="글 종류">{% if cars_ %}<a href="#car">매물소개 {{ cars_|length }}</a>{% endif %}{% if reviews_ %}<a href="#review">고객후기 {{ reviews_|length }}</a>{% endif %}</nav>
+  {% if cars_ %}<section class="g-sec" id="car"><h2>매물소개</h2><ul class="st-grid">{% for x in cars_ %}{{ story_card(x) }}{% endfor %}</ul></section>{% endif %}
+  {% if reviews_ %}<section class="g-sec" id="review"><h2>고객후기</h2><ul class="st-grid">{% for x in reviews_ %}{{ story_card(x) }}{% endfor %}</ul></section>{% endif %}
+  {% else %}
+  <p class="st-empty">첫 매물소개와 고객후기를 준비하고 있습니다. 지금 판매 중인 매물은 아래에서 바로 보실 수 있습니다.</p>
+  <p><a class="btn btn-yellow" href="{{ list_file }}">판매 중인 매물 보기</a></p>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

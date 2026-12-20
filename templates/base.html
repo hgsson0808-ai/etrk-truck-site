@@ -57,6 +57,7 @@
       <a href="{{ index_file }}#finder">내차사기</a>
       <a href="{{ sell_file }}"{% if page_file == sell_file %} aria-current="page"{% endif %}>내차팔기</a>
       <a href="{{ guide_file }}"{% if page_file == guide_file %} aria-current="page"{% endif %}>가이드</a>
+      <a href="{{ story_file }}"{% if page_file == story_file or page_file.startswith('후기-') or page_file.startswith('story-') %} aria-current="page"{% endif %}>매물소개및후기</a>
     </nav>
     <a class="top-call" href="tel:{{ site.phone_tel }}">{{ icon('phone', 18) }}<span>{{ site.phone }}</span></a>
   </div>
