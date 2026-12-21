@@ -900,6 +900,8 @@ a.chip:hover, .chips-row .chip:hover { background: var(--teal); border-color: va
 .st-list li { font-size: 1.12rem; line-height: 1.75; margin-bottom: 4px; }
 .st-faq h3 { font-size: 1.15rem; font-weight: 800; margin-top: 16px; }
 .st-facts { margin-block: 14px 6px; }
+.st-tags { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 22px; }
+.st-tags span { font-size: .95rem; color: var(--muted); background: #f3f4f6; border-radius: 999px; padding: 4px 10px; }
 
 :root {--teal: #ed6d00; --teal-btn: #d16000; --teal-dark: #b25200; --teal-pale: #fdede0; --soft: #fef5ed; --navy: #a34300; --navy-2: #a34300;}
 .hero2 { background: linear-gradient(115deg, #3e1900 0%, #5a2500 55%, #823600 100%) !important; }
