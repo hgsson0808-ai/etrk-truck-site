@@ -41,6 +41,7 @@
     {% for p in s.photos[1:] %}<img src="{{ p }}" alt="{{ s.title }} 사진 {{ loop.index + 1 }}" width="800" height="600" decoding="async" loading="lazy">{% endfor %}
   </div>
   {% endif %}
+  {% if s.tags %}<p class="st-tags" aria-label="관련 검색어">{% for g in s.tags %}<span>#{{ g }}</span>{% endfor %}</p>{% endif %}
   {% if s.car %}{% set c = s.car %}
   <aside class="notice st-car">
     <h2>{% if s.sold %}이 차량은 판매되었습니다{% else %}소개한 차량 정보{% endif %}</h2>
