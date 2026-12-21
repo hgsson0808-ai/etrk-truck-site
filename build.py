@@ -447,8 +447,19 @@ def main():
         if _s.get("car_id") and not _c: print("매물소개및후기: 매물번호를 찾지 못함(판매 후 정리됨?)", _s["car_id"], _s["slug"])
         _s["car"], _s["sold"] = _c, bool(_c and _c.get("sold_on"))
         _own = bool(_s.get("photos"))  # 직접 넣은 사진(고객 사진 등)이 있으면 그것, 없으면 매물 사진
-        _s["photos"] = _s.get("photos") or ((_c.get("imgs") or [])[:10] if _c else [])
-        _s["thumb"] = (_c.get("card_thumb") if _c and not _own else None) or (_s["photos"][0] if _s["photos"] else "")
+        _gal = []  # gallery: [[매물번호, 사진 설명], ...] → 그 매물 대표 사진을 글에 싣고 매물 페이지로 연결 (업체소식 글)
+        for _g in _s.get("gallery") or []:
+            _gc = _byid.get(str(_g[0]))
+            if not _gc or not _gc.get("imgs"): print("매물소개및후기: 사진용 매물을 찾지 못함", _g[0], _s["slug"]); continue
+            _gal.append({"img": _gc["imgs"][min(max(_gc.get("cover") or 1, 1), len(_gc["imgs"])) - 1], "alt": _g[1], "href": _gc["file"],
+                         "name": _gc.get("seo_title") or _g[1], "thumb": _gc.get("card_thumb") or "", "sold": bool(_gc.get("sold_on"))})
+        _s["gallery"] = _gal
+        if _gal and not _c and not _own:
+            _s["photos"] = [x["img"] for x in _gal]
+            _s["thumb"] = _gal[0]["thumb"] or _gal[0]["img"]
+        else:
+            _s["photos"] = _s.get("photos") or ((_c.get("imgs") or [])[:10] if _c else [])
+            _s["thumb"] = (_c.get("card_thumb") if _c and not _own else None) or (_s["photos"][0] if _s["photos"] else "")
         stories.append(_s)
     stories.sort(key=lambda x: x.get("date") or "", reverse=True)
     write(STORY_FILE, "stories.html", s=None, stories=stories, noindex=not stories, lastmod=max([x.get("date") or TODAY for x in stories] or [TODAY]))

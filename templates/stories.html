@@ -12,18 +12,19 @@
 {% macro story_card(x) %}
 <li><a class="st-card" href="{{ x.file }}">
   {% if x.thumb %}<img src="{{ x.thumb }}" alt="{{ x.title }}" width="480" height="360" loading="lazy" decoding="async">{% endif %}
-  <span class="st-body"><em class="st-kind st-{{ 'review' if x.kind == '고객후기' else 'car' }}">{{ x.kind }}</em><strong>{{ x.title }}</strong>{% if x.date %}<small>{{ x.date }}</small>{% endif %}</span>
+  <span class="st-body"><em class="st-kind st-{{ 'review' if x.kind == '고객후기' else ('news' if x.kind == '업체소식' else 'car') }}">{{ x.kind }}</em><strong>{{ x.title }}</strong>{% if x.date %}<small>{{ x.date }}</small>{% endif %}</span>
 </a></li>
 {% endmacro %}
 {% block main %}
 <div class="wrap guide stories">
   <nav class="crumb" aria-label="현재 위치"><a href="{{ index_file }}">홈</a>{% if s %}<a href="{{ story_file }}">매물소개및후기</a><span>{{ s.title }}</span>{% else %}<span>매물소개및후기</span>{% endif %}</nav>
   {% if s %}
-  <p class="st-kind st-{{ 'review' if s.kind == '고객후기' else 'car' }}">{{ s.kind }}</p>
+  <p class="st-kind st-{{ 'review' if s.kind == '고객후기' else ('news' if s.kind == '업체소식' else 'car') }}">{{ s.kind }}</p>
   <h1 class="page-h">{{ s.title }}</h1>
   <p class="g-date">{{ site.name }}{% if s.date %} · {{ s.date }}{% endif %}{% if s.customer %} · {{ s.customer }}{% endif %}</p>
   {% if s.lead %}<p class="g-lead">{{ s.lead }}</p>{% endif %}
-  {% if s.photos %}<div class="st-photos"><img src="{{ s.photos[0] }}" alt="{{ s.title }} 사진 1" width="800" height="600" decoding="async" fetchpriority="high"></div>{% endif %}
+  {% if s.gallery %}{% set g0 = s.gallery[0] %}<figure class="st-photos st-fig"><a href="{{ g0.href }}"><img src="{{ g0.img }}" alt="{{ g0.alt }}" width="800" height="600" decoding="async" fetchpriority="high"></a><figcaption>{{ g0.alt }} · <a href="{{ g0.href }}">{{ '판매된 차량' if g0.sold else '매물 보기' }}</a></figcaption></figure>
+  {% elif s.photos %}<div class="st-photos"><img src="{{ s.photos[0] }}" alt="{{ s.title }} 사진 1" width="800" height="600" decoding="async" fetchpriority="high"></div>{% endif %}
   {% if s.facts %}<div class="g-table st-facts"><table><tbody>{% for k, v in s.facts %}<tr><th scope="row">{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
   {% if s.body %}<section class="g-sec">
     {% for p in s.body %}<p>{{ p }}</p>{% endfor %}
@@ -31,12 +32,14 @@
   {% for sec in s.sections or [] %}
   <section class="g-sec">
     <h2>{{ sec.h }}</h2>
+    {% if sec.g is defined and s.gallery and sec.g < s.gallery|length %}{% set gi = s.gallery[sec.g] %}<figure class="st-photos st-fig"><a href="{{ gi.href }}"><img src="{{ gi.img }}" alt="{{ gi.alt }}" width="800" height="600" decoding="async" loading="lazy"></a><figcaption>{{ gi.alt }} · <a href="{{ gi.href }}">{{ '판매된 차량' if gi.sold else '매물 보기' }}</a></figcaption></figure>{% endif %}
     {% for p in sec.p or [] %}<p>{{ p }}</p>{% endfor %}
     {% if sec.list %}<ul class="st-list">{% for li in sec.list %}<li>{{ li }}</li>{% endfor %}</ul>{% endif %}
   </section>
   {% endfor %}
   {% if s.faq %}<section class="g-sec st-faq"><h2>자주 묻는 질문</h2>{% for f in s.faq %}<h3>{{ f.q }}</h3><p>{{ f.a }}</p>{% endfor %}</section>{% endif %}
-  {% if s.photos|length > 1 %}
+  {% if s.gallery %}<section class="g-sec"><h2>사진 속 차량 둘러보기</h2><ul class="st-grid">{% for gi in s.gallery %}<li><a class="st-card" href="{{ gi.href }}"><img src="{{ gi.thumb or gi.img }}" alt="{{ gi.alt }}" width="480" height="360" loading="lazy" decoding="async"><span class="st-body"><strong>{{ gi.name }}</strong><small>{{ '판매 완료' if gi.sold else '판매 중' }}</small></span></a></li>{% endfor %}</ul></section>
+  {% elif s.photos|length > 1 %}
   <div class="st-photos st-more">
     {% for p in s.photos[1:] %}<img src="{{ p }}" alt="{{ s.title }} 사진 {{ loop.index + 1 }}" width="800" height="600" decoding="async" loading="lazy">{% endfor %}
   </div>
@@ -61,11 +64,13 @@
   {% if others %}<section class="g-sec"><h2>다른 글도 읽어 보세요</h2><ul class="st-grid">{% for x in others %}{{ story_card(x) }}{% endfor %}</ul></section>{% endif %}
   {% else %}
   <h1 class="page-h">매물소개 및 고객후기</h1>
-  <p class="g-lead">{{ site.name }}이 직접 소개하는 매물과, 저희와 거래하신 고객님들의 이야기를 모았습니다.</p>
+  <p class="g-lead">{{ site.name }}이 직접 소개하는 매물과 매매·매입·수출 소식, 저희와 거래하신 고객님들의 이야기를 모았습니다.</p>
   {% set cars_ = stories|selectattr('kind', 'equalto', '매물소개')|list %}
   {% set reviews_ = stories|selectattr('kind', 'equalto', '고객후기')|list %}
+  {% set news_ = stories|selectattr('kind', 'equalto', '업체소식')|list %}
   {% if stories %}
-  <nav class="st-tabs" aria-label="글 종류">{% if cars_ %}<a href="#car">매물소개 {{ cars_|length }}</a>{% endif %}{% if reviews_ %}<a href="#review">고객후기 {{ reviews_|length }}</a>{% endif %}</nav>
+  <nav class="st-tabs" aria-label="글 종류">{% if cars_ %}<a href="#car">매물소개 {{ cars_|length }}</a>{% endif %}{% if reviews_ %}<a href="#review">고객후기 {{ reviews_|length }}</a>{% endif %}{% if news_ %}<a href="#news">업체소식 {{ news_|length }}</a>{% endif %}</nav>
+  {% if news_ %}<section class="g-sec" id="news"><h2>업체소식</h2><ul class="st-grid">{% for x in news_ %}{{ story_card(x) }}{% endfor %}</ul></section>{% endif %}
   {% if cars_ %}<section class="g-sec" id="car"><h2>매물소개</h2><ul class="st-grid">{% for x in cars_ %}{{ story_card(x) }}{% endfor %}</ul></section>{% endif %}
   {% if reviews_ %}<section class="g-sec" id="review"><h2>고객후기</h2><ul class="st-grid">{% for x in reviews_ %}{{ story_card(x) }}{% endfor %}</ul></section>{% endif %}
   {% else %}

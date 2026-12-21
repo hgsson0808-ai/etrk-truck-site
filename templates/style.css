@@ -902,3 +902,9 @@ a.chip:hover, .chips-row .chip:hover { background: var(--teal); border-color: va
 .st-facts { margin-block: 14px 6px; }
 .st-tags { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 22px; }
 .st-tags span { font-size: .95rem; color: var(--muted); background: #f3f4f6; border-radius: 999px; padding: 4px 10px; }
+
+/* 업체소식 글: 매물 사진 + 설명 */
+.st-kind.st-news{background:#e6f1ea;color:#1f6b3a}
+.st-fig{margin:14px 0}
+.st-fig figcaption{font-size:14px;color:#666;margin-top:6px;line-height:1.5}
+.st-fig figcaption a{color:inherit;text-decoration:underline}
